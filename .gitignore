@@ -20,3 +20,6 @@ local.properties
 /.idea
 # El APK se entrega por separado
 /apk
+
+# Configuración de Firebase: se copia a mano, no se sube
+app/google-services.json
