@@ -8,7 +8,34 @@ App Courier (Compose · MVVM · Room) → API RutaLog (Vercel) → Neon (Postgre
 
 La app nunca habla con el banco ni con la base de datos: todo pasa por la API.
 
-## Cómo probarla
+## Arquitectura
+
+Patrón **MVVM** con una sola fuente de verdad local: la pantalla observa al ViewModel, el ViewModel pide los datos al repositorio y el repositorio decide si lee de **Room** (sin conexión) o de la **API** (Retrofit). Lo que se registra sin señal queda en una cola con `uuidOperacion` y **WorkManager** lo envía al volver la conexión; el servidor no lo registra dos veces.
+
+```mermaid
+flowchart LR
+  UI["ui/screens<br>(Jetpack Compose)"] --> VM["viewmodel<br>(StateFlow)"]
+  VM --> REPO["data/repository"]
+  REPO --> ROOM[("data/local<br>Room + cola de operaciones")]
+  REPO --> API["data/remote<br>Retrofit"]
+  W["worker<br>WorkManager"] --> REPO
+  API -->|HTTPS + JWT| VERCEL["API RutaLog<br>(Vercel)"]
+  VERCEL --> NEON[("Neon<br>PostgreSQL")]
+  VERCEL --> BANCO["Banco Andino<br>/banco"]
+  VERCEL -->|push| FCM["Firebase<br>Cloud Messaging"]
+```
+
+La estructura de carpetas está más abajo, en **Estructura (MVVM)**. Las reglas del courier (`model/ReglasCourier.kt`) son las mismas que valida la API, para que lo registrado sin señal no se rechace al sincronizar.
+
+## Capturas
+
+| Ruta del día (ML-04) | Recojo con escaneo | Cobro contraentrega | Entrega con foto y firma |
+|---|---|---|---|
+| <img src="docs/capturas/18-courier-ruta.jpg" width="200"> | <img src="docs/capturas/19-courier-parada-recojo.jpg" width="200"> | <img src="docs/capturas/23-courier-cobro-qr.jpg" width="200"> | <img src="docs/capturas/29-courier-entrega-evidencia.jpg" width="200"> |
+
+> Capturas de las pruebas en celular (18/11/2026), antes del rediseño visual final; el flujo es el mismo.
+
+## Cómo ejecutarla
 
 **Instalar (lo más rápido):** descargar `RutaLog-Courier.apk` desde **Releases** (columna derecha de esta página) en un celular con Android 10 o superior, permitir "instalar apps de origen desconocido" y abrirla. Con este APK funciona todo, incluido **Entrar con Google**.
 
